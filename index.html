@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYC Airbnb: The 30-Night City</title>
+<meta name="claude:search" content="Interactive dashboard exploring NYC Airbnb listing prices from June 2025 Inside Airbnb data. Compares short-stay versus long-stay pricing, breaks down costs by borough and room type, reveals how luxury outliers inflate Manhattan averages, and ranks neighborhoods within each borough. Includes a head-to-head neighborhood comparison tool.">
+<script src="https://cdn.plot.ly/plotly-2.35.0.min.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:#faf9f6;color:#1a1a2e;line-height:1.6}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 20px 60px}
+  h1{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800;letter-spacing:-0.02em;
+    line-height:1.15;margin-bottom:6px}
+  .subtitle{font-size:clamp(1rem,2vw,1.25rem);color:#555;margin-bottom:8px;font-weight:400}
+  .meta{font-size:0.85rem;color:#888;margin-bottom:40px;border-bottom:1px solid #ddd;padding-bottom:20px}
+  .section{margin-bottom:48px}
+  .section-num{font-size:0.75rem;text-transform:uppercase;letter-spacing:0.12em;
+    color:#e76f51;font-weight:700;margin-bottom:4px}
+  h2{font-size:clamp(1.1rem,2.5vw,1.5rem);font-weight:700;margin-bottom:4px}
+  .takeaway{font-size:0.95rem;color:#555;margin-bottom:16px}
+  .chart-box{background:#fff;border:1px solid #e8e6e3;border-radius:8px;
+    padding:16px;margin-bottom:12px}
+  .stat-row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .stat-card{flex:1;min-width:140px;background:#fff;border:1px solid #e8e6e3;
+    border-radius:8px;padding:16px;text-align:center}
+  .stat-card .num{font-size:1.8rem;font-weight:800;color:#1a1a2e}
+  .stat-card .label{font-size:0.8rem;color:#888;margin-top:2px}
+  .highlight{color:#e76f51;font-weight:700}
+  .highlight-teal{color:#2a9d8f;font-weight:700}
+  .note{font-size:0.8rem;color:#999;margin-top:8px;font-style:italic}
+  .methodology{background:#f0efeb;border-radius:8px;padding:20px;font-size:0.85rem;
+    color:#666;line-height:1.7;margin-top:48px}
+  .methodology h3{font-size:1rem;color:#1a1a2e;margin-bottom:8px}
+  select{font-size:0.95rem;padding:8px 12px;border:1px solid #ccc;border-radius:6px;
+    background:#fff;color:#1a1a2e;cursor:pointer;margin-bottom:12px}
+  .compare-wrap{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+  .compare-wrap select{flex:1;min-width:200px}
+  .vs{font-weight:700;color:#ccc;font-size:1.1rem}
+  .compare-result{background:#fff;border:1px solid #e8e6e3;border-radius:8px;
+    padding:16px;display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px}
+  .compare-side{flex:1;min-width:140px;text-align:center}
+  .compare-side .hood-name{font-size:0.85rem;color:#888}
+  .compare-side .hood-price{font-size:1.6rem;font-weight:800}
+  .compare-side .hood-count{font-size:0.75rem;color:#aaa}
+  .compare-diff{text-align:center;padding:8px;font-size:0.9rem;color:#555}
+  @media(max-width:600px){
+    .stat-row{flex-direction:column}
+    .compare-wrap{flex-direction:column}
+    .compare-wrap .vs{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>NYC Airbnb: The 30-Night City</h1>
+<p class="subtitle">What happens to short-term rentals when the city says "stay a month or don't bother"</p>
+<p class="meta">21,690 priced listings out of 36,587 total &middot; New York City &middot; June 2025 &middot; Inside Airbnb (CC BY 4.0)</p>
+
+<div class="stat-row">
+  <div class="stat-card">
+    <div class="num">81%</div>
+    <div class="label">require 30+ night stays</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">$226</div>
+    <div class="label">short-stay median / night</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">$140</div>
+    <div class="label">long-stay median / night</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">4.9&times;</div>
+    <div class="label">Manhattan mean &div; median</div>
+  </div>
+</div>
+
+<!-- CHART 1 -->
+<div class="section">
+  <div class="section-num">01 / Compare</div>
+  <h2>Short stays cost more per night, everywhere</h2>
+  <p class="takeaway">Listings under 30 nights charge a <span class="highlight">61% higher</span> nightly median than month-long ones. The gap is widest in Manhattan, where short-stay visitors pay $365 vs $200 for long-stay.</p>
+  <div class="chart-box"><div id="chart1"></div></div>
+  <p class="note">Short-stay = minimum nights under 30. Long-stay = 30 or more. NYC Local Law 18 effectively pushed most hosts to 30-night minimums.</p>
+</div>
+
+<!-- CHART 2 -->
+<div class="section">
+  <div class="section-num">02 / Break it down</div>
+  <h2>A private room in Brooklyn costs less than half a Manhattan apartment</h2>
+  <p class="takeaway">Room type drives price more than borough in some cases. A <span class="highlight-teal">Brooklyn private room ($77)</span> costs less than a third of a Manhattan apartment ($260), and even Queens entire homes ($150) undercut Manhattan private rooms ($115).</p>
+  <div class="chart-box"><div id="chart2"></div></div>
+  <p class="note">Hotel rooms (461) and shared rooms (185) excluded for clarity. These two types cover 95% of priced listings.</p>
+</div>
+
+<!-- CHART 3 -->
+<div class="section">
+  <div class="section-num">03 / Re-measure</div>
+  <h2>Manhattan averages are a lie</h2>
+  <p class="takeaway">The mean price in Manhattan is <span class="highlight">$1,120</span> — nearly five times its median of $228. A handful of $10,000+ luxury listings drag the average up. In the outer boroughs the gap is much smaller. If you read "average Airbnb price," ask which average.</p>
+  <div class="chart-box"><div id="chart3"></div></div>
+  <p class="note">Outliers retained. The maximum listing price in this dataset is $50,065 per night.</p>
+</div>
+
+<!-- CHART 4 -->
+<div class="section">
+  <div class="section-num">04 / Find exceptions</div>
+  <h2>Prices vary 6&times; within the same borough</h2>
+  <p class="takeaway">Tribeca's median ($490) is over six times Washington Heights ($76) — both in Manhattan. The pattern repeats in every borough. Neighborhood matters far more than the borough-level number suggests.</p>
+  <div style="margin-bottom:12px">
+    <label for="boroPick" style="font-size:0.85rem;color:#888">Pick a borough:</label>
+    <select id="boroPick" onchange="drawChart4()">
+      <option value="Manhattan">Manhattan</option>
+      <option value="Brooklyn">Brooklyn</option>
+      <option value="Queens">Queens</option>
+      <option value="Bronx">Bronx</option>
+      <option value="Staten Island">Staten Island</option>
+    </select>
+  </div>
+  <div class="chart-box"><div id="chart4"></div></div>
+  <p class="note">Neighborhoods with fewer than 10 priced listings are excluded. Medians mix all room types and stay lengths.</p>
+</div>
+
+<!-- COMPARISON TOOL -->
+<div class="section">
+  <div class="section-num">Tool</div>
+  <h2>Neighborhood head-to-head</h2>
+  <p class="takeaway">Pick two neighborhoods from any borough to compare median nightly prices.</p>
+  <div class="compare-wrap">
+    <select id="hoodA" onchange="updateCompare()"></select>
+    <span class="vs">vs</span>
+    <select id="hoodB" onchange="updateCompare()"></select>
+  </div>
+  <div class="compare-result" id="compareResult"></div>
+  <div class="compare-diff" id="compareDiff"></div>
+</div>
+
+<!-- METHODOLOGY -->
+<div class="methodology">
+  <h3>About this data</h3>
+  <p><strong>Source:</strong> Inside Airbnb, New York City listings summary, scraped June 4, 2025. Published under Creative Commons Attribution 4.0.</p>
+  <p><strong>Coverage:</strong> 36,587 total listings; 21,690 (59.3%) have a listed nightly price and appear in the charts above. The 14,897 listings without a price are excluded entirely — they may be inactive, unlisted, or non-compliant with NYC regulations.</p>
+  <p><strong>Metric:</strong> All dollar figures are median nightly asking prices in USD unless labeled as mean. Medians are used because the price distribution is heavily right-skewed. Outliers are retained; no winsorization applied.</p>
+  <p><strong>Limitations:</strong> Asking prices are not transaction prices. Listings with no bookings may set unrealistic prices. The 30-night minimum classification uses the listing's stated minimum, not actual booking patterns. Neighborhood groupings are Inside Airbnb's, which approximate but do not exactly match official NYC boundaries. This is a point-in-time snapshot, not a trend.</p>
+  <p><strong>What this cannot tell you:</strong> Whether short-stay listings earn more total revenue, how prices compare to hotels, or how regulation has changed prices over time (that would need historical snapshots).</p>
+</div>
+
+</div>
+
+<script>
+const D = {"total": 36587, "with_price": 21690, "short_count": 4120, "long_count": 17570, "overall_short_median": 226, "overall_long_median": 140, "chart1": {"Manhattan": {"Short-stay": {"count": 1887, "median": 365}, "Long-stay": {"count": 7542, "median": 200.0}}, "Brooklyn": {"Short-stay": {"count": 1350, "median": 176.0}, "Long-stay": {"count": 6212, "median": 117.0}}, "Queens": {"Short-stay": {"count": 688, "median": 126.0}, "Long-stay": {"count": 2780, "median": 92.0}}, "Bronx": {"Short-stay": {"count": 141, "median": 130}, "Long-stay": {"count": 769, "median": 85}}, "Staten Island": {"Short-stay": {"count": 54, "median": 105.0}, "Long-stay": {"count": 267, "median": 94}}}, "chart2": {"Manhattan": {"Entire home/apt": {"count": 6489, "median": 260}, "Private room": {"count": 2722, "median": 115.0}}, "Brooklyn": {"Entire home/apt": {"count": 3786, "median": 185.0}, "Private room": {"count": 3693, "median": 77}}, "Queens": {"Entire home/apt": {"count": 1436, "median": 150.0}, "Private room": {"count": 1997, "median": 73}}, "Bronx": {"Entire home/apt": {"count": 363, "median": 135}, "Private room": {"count": 547, "median": 65}}, "Staten Island": {"Entire home/apt": {"count": 160, "median": 115.5}, "Private room": {"count": 159, "median": 75}}}, "chart3": {"Manhattan": {"median": 228, "mean": 1120, "count": 9429}, "Brooklyn": {"median": 130, "mean": 260, "count": 7562}, "Queens": {"median": 100, "mean": 135, "count": 3468}, "Bronx": {"median": 90, "mean": 127, "count": 910}, "Staten Island": {"median": 98, "mean": 126, "count": 321}}, "chart4": {"Manhattan": [{"name": "Tribeca", "count": 108, "median": 490}, {"name": "Theater District", "count": 229, "median": 421}, {"name": "SoHo", "count": 146, "median": 401}, {"name": "West Village", "count": 233, "median": 390}, {"name": "Greenwich Village", "count": 82, "median": 386}, {"name": "Financial District", "count": 360, "median": 375}, {"name": "Midtown", "count": 1325, "median": 361}, {"name": "Flatiron District", "count": 48, "median": 338}, {"name": "Battery Park City", "count": 22, "median": 286}, {"name": "Nolita", "count": 101, "median": 275}, {"name": "Chelsea", "count": 520, "median": 270}, {"name": "NoHo", "count": 10, "median": 260}, {"name": "Murray Hill", "count": 302, "median": 250}, {"name": "Kips Bay", "count": 257, "median": 232}, {"name": "Lower East Side", "count": 305, "median": 220}, {"name": "Upper West Side", "count": 805, "median": 218}, {"name": "Hell's Kitchen", "count": 917, "median": 214}, {"name": "Upper East Side", "count": 992, "median": 204}, {"name": "Chinatown", "count": 168, "median": 202}, {"name": "East Village", "count": 422, "median": 200}, {"name": "Little Italy", "count": 68, "median": 200}, {"name": "Two Bridges", "count": 14, "median": 198}, {"name": "Gramercy", "count": 146, "median": 195}, {"name": "Roosevelt Island", "count": 22, "median": 172}, {"name": "Stuyvesant Town", "count": 30, "median": 154}, {"name": "East Harlem", "count": 414, "median": 125}, {"name": "Morningside Heights", "count": 55, "median": 113}, {"name": "Harlem", "count": 962, "median": 106}, {"name": "Inwood", "count": 70, "median": 80}, {"name": "Washington Heights", "count": 285, "median": 76}], "Brooklyn": [{"name": "Vinegar Hill", "count": 14, "median": 266}, {"name": "Downtown Brooklyn", "count": 36, "median": 262}, {"name": "DUMBO", "count": 13, "median": 258}, {"name": "Boerum Hill", "count": 61, "median": 250}, {"name": "Brooklyn Heights", "count": 35, "median": 250}, {"name": "Cobble Hill", "count": 24, "median": 248}, {"name": "Greenpoint", "count": 283, "median": 245}, {"name": "Carroll Gardens", "count": 78, "median": 235}, {"name": "Mill Basin", "count": 13, "median": 224}, {"name": "Clinton Hill", "count": 158, "median": 208}, {"name": "Gowanus", "count": 83, "median": 205}, {"name": "Park Slope", "count": 164, "median": 200}, {"name": "Red Hook", "count": 21, "median": 196}, {"name": "Prospect Heights", "count": 77, "median": 194}, {"name": "South Slope", "count": 73, "median": 183}, {"name": "Fort Greene", "count": 124, "median": 181}, {"name": "Windsor Terrace", "count": 56, "median": 179}, {"name": "Williamsburg", "count": 834, "median": 162}, {"name": "Bergen Beach", "count": 15, "median": 162}, {"name": "Fort Hamilton", "count": 99, "median": 153}, {"name": "Sea Gate", "count": 18, "median": 142}, {"name": "Canarsie", "count": 190, "median": 124}, {"name": "Crown Heights", "count": 649, "median": 120}, {"name": "Sheepshead Bay", "count": 80, "median": 120}, {"name": "Bedford-Stuyvesant", "count": 1580, "median": 119}, {"name": "Bensonhurst", "count": 36, "median": 119}, {"name": "Prospect-Lefferts Gardens", "count": 207, "median": 117}, {"name": "East New York", "count": 253, "median": 115}, {"name": "Flatbush", "count": 264, "median": 114}, {"name": "Bath Beach", "count": 24, "median": 114}, {"name": "Flatlands", "count": 82, "median": 109}, {"name": "Brighton Beach", "count": 41, "median": 105}, {"name": "Gravesend", "count": 45, "median": 104}, {"name": "Midwood", "count": 40, "median": 102}, {"name": "Sunset Park", "count": 170, "median": 101}, {"name": "East Flatbush", "count": 405, "median": 100}, {"name": "Brownsville", "count": 69, "median": 100}, {"name": "Bushwick", "count": 800, "median": 93}, {"name": "Coney Island", "count": 20, "median": 90}, {"name": "Bay Ridge", "count": 83, "median": 88}, {"name": "Kensington", "count": 45, "median": 86}, {"name": "Cypress Hills", "count": 140, "median": 82}, {"name": "Borough Park", "count": 36, "median": 70}], "Queens": [{"name": "Jamaica Hills", "count": 15, "median": 225}, {"name": "Long Island City", "count": 245, "median": 148}, {"name": "South Ozone Park", "count": 55, "median": 148}, {"name": "Middle Village", "count": 19, "median": 147}, {"name": "Arverne", "count": 69, "median": 147}, {"name": "Rockaway Beach", "count": 47, "median": 143}, {"name": "Springfield Gardens", "count": 107, "median": 142}, {"name": "Far Rockaway", "count": 45, "median": 136}, {"name": "Kew Gardens Hills", "count": 16, "median": 134}, {"name": "Edgemere", "count": 12, "median": 128}, {"name": "Bellerose", "count": 15, "median": 123}, {"name": "Bayside", "count": 29, "median": 120}, {"name": "College Point", "count": 39, "median": 116}, {"name": "Howard Beach", "count": 35, "median": 115}, {"name": "Ditmars Steinway", "count": 122, "median": 112}, {"name": "Queens Village", "count": 63, "median": 110}, {"name": "Forest Hills", "count": 63, "median": 110}, {"name": "Rosedale", "count": 82, "median": 109}, {"name": "Cambria Heights", "count": 54, "median": 109}, {"name": "East Elmhurst", "count": 155, "median": 104}, {"name": "Jamaica", "count": 201, "median": 103}, {"name": "Astoria", "count": 258, "median": 100}, {"name": "Sunnyside", "count": 142, "median": 100}, {"name": "St. Albans", "count": 111, "median": 100}, {"name": "Fresh Meadows", "count": 27, "median": 99}, {"name": "Whitestone", "count": 14, "median": 98}, {"name": "Rego Park", "count": 33, "median": 95}, {"name": "Richmond Hill", "count": 77, "median": 93}, {"name": "Laurelton", "count": 46, "median": 92}, {"name": "Hollis", "count": 14, "median": 92}, {"name": "Glendale", "count": 49, "median": 91}, {"name": "Ozone Park", "count": 66, "median": 88}, {"name": "Bayswater", "count": 10, "median": 88}, {"name": "Flushing", "count": 282, "median": 87}, {"name": "Corona", "count": 41, "median": 85}, {"name": "Briarwood", "count": 31, "median": 84}, {"name": "Jamaica Estates", "count": 14, "median": 84}, {"name": "Maspeth", "count": 63, "median": 82}, {"name": "Jackson Heights", "count": 111, "median": 79}, {"name": "Ridgewood", "count": 216, "median": 76}, {"name": "Kew Gardens", "count": 20, "median": 72}, {"name": "Woodhaven", "count": 64, "median": 70}, {"name": "Elmhurst", "count": 111, "median": 67}, {"name": "Woodside", "count": 155, "median": 56}], "Bronx": [{"name": "Port Morris", "count": 43, "median": 242}, {"name": "Unionport", "count": 13, "median": 134}, {"name": "Mott Haven", "count": 42, "median": 122}, {"name": "Eastchester", "count": 11, "median": 120}, {"name": "Van Nest", "count": 11, "median": 120}, {"name": "City Island", "count": 12, "median": 114}, {"name": "Tremont", "count": 11, "median": 110}, {"name": "Throgs Neck", "count": 25, "median": 108}, {"name": "Concourse", "count": 30, "median": 100}, {"name": "Norwood", "count": 26, "median": 97}, {"name": "Melrose", "count": 17, "median": 97}, {"name": "Concourse Village", "count": 26, "median": 96}, {"name": "Allerton", "count": 33, "median": 90}, {"name": "Williamsbridge", "count": 37, "median": 90}, {"name": "Parkchester", "count": 15, "median": 90}, {"name": "Wakefield", "count": 60, "median": 89}, {"name": "Belmont", "count": 17, "median": 86}, {"name": "Soundview", "count": 13, "median": 84}, {"name": "Baychester", "count": 12, "median": 84}, {"name": "Pelham Gardens", "count": 28, "median": 82}, {"name": "Edenwald", "count": 28, "median": 82}, {"name": "Mount Hope", "count": 31, "median": 81}, {"name": "Morrisania", "count": 10, "median": 80}, {"name": "Kingsbridge", "count": 37, "median": 78}, {"name": "Clason Point", "count": 35, "median": 76}, {"name": "Morris Heights", "count": 14, "median": 76}, {"name": "Claremont Village", "count": 49, "median": 68}, {"name": "Longwood", "count": 33, "median": 64}, {"name": "Fordham", "count": 32, "median": 62}, {"name": "Morris Park", "count": 30, "median": 60}, {"name": "Highbridge", "count": 13, "median": 60}, {"name": "Bronxdale", "count": 10, "median": 52}, {"name": "Hunts Point", "count": 22, "median": 50}], "Staten Island": [{"name": "New Brighton", "count": 10, "median": 124}, {"name": "Randall Manor", "count": 17, "median": 105}, {"name": "St. George", "count": 32, "median": 96}, {"name": "Port Richmond", "count": 11, "median": 92}, {"name": "Tompkinsville", "count": 38, "median": 90}, {"name": "Arrochar", "count": 13, "median": 90}, {"name": "Stapleton", "count": 16, "median": 86}, {"name": "West Brighton", "count": 24, "median": 76}, {"name": "Mariners Harbor", "count": 25, "median": 71}]}, "boroughs": ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"]};
+
+const PAL = {
+  coral: '#e76f51',
+  teal: '#2a9d8f',
+  steel: '#457b9d',
+  gold: '#e9c46a',
+  dark: '#264653',
+  light: '#f4a261'
+};
+
+const layoutBase = {
+  font: {family: '-apple-system, BlinkMacSystemFont, sans-serif', color: '#1a1a2e'},
+  paper_bgcolor: 'rgba(0,0,0,0)',
+  plot_bgcolor: 'rgba(0,0,0,0)',
+  margin: {l:50, r:20, t:10, b:50},
+  hoverlabel: {bgcolor: '#1a1a2e', font: {color:'#fff', size:13}},
+  dragmode: false
+};
+
+const config = {displayModeBar: false, responsive: true};
+
+// CHART 1: Short-stay vs Long-stay by borough
+(function(){
+  const boros = D.boroughs;
+  const shortMed = boros.map(b => D.chart1[b]['Short-stay']?.median || 0);
+  const longMed = boros.map(b => D.chart1[b]['Long-stay']?.median || 0);
+  const shortCnt = boros.map(b => D.chart1[b]['Short-stay']?.count || 0);
+  const longCnt = boros.map(b => D.chart1[b]['Long-stay']?.count || 0);
+
+  Plotly.newPlot('chart1', [
+    {x: boros, y: shortMed, name: 'Short-stay (<30 nights)',
+     type:'bar', marker:{color:PAL.coral},
+     text: shortMed.map(v=>'$'+v), textposition:'outside',
+     hovertemplate: '%{x}<br>Short-stay median: <b>$%{y}</b><br>'+
+       shortCnt.map(c=>c+' listings').join('|').split('|').map((c,i)=>i===0?c:c).join('')+
+       '<extra></extra>',
+     customdata: shortCnt,
+     hovertemplate: '%{x}<br>Short-stay median: <b>$%{y}</b><br>%{customdata} listings<extra></extra>'},
+    {x: boros, y: longMed, name: 'Long-stay (30+ nights)',
+     type:'bar', marker:{color:PAL.teal},
+     text: longMed.map(v=>'$'+v), textposition:'outside',
+     customdata: longCnt,
+     hovertemplate: '%{x}<br>Long-stay median: <b>$%{y}</b><br>%{customdata} listings<extra></extra>'}
+  ], {...layoutBase, barmode:'group', legend:{orientation:'h',y:-0.15,x:0.5,xanchor:'center'},
+    yaxis:{title:'Median nightly price (USD)',gridcolor:'#eee',zeroline:false},
+    xaxis:{tickfont:{size:12}}
+  }, config);
+})();
+
+// CHART 2: Borough x Room Type
+(function(){
+  const boros = D.boroughs;
+  const entire = boros.map(b => D.chart2[b]['Entire home/apt']?.median || 0);
+  const priv = boros.map(b => D.chart2[b]['Private room']?.median || 0);
+  const entireCnt = boros.map(b => D.chart2[b]['Entire home/apt']?.count || 0);
+  const privCnt = boros.map(b => D.chart2[b]['Private room']?.count || 0);
+
+  Plotly.newPlot('chart2', [
+    {x: boros, y: entire, name: 'Entire home/apt',
+     type:'bar', marker:{color:PAL.steel},
+     text: entire.map(v=>'$'+v), textposition:'outside',
+     customdata: entireCnt,
+     hovertemplate: '%{x}<br>Entire home median: <b>$%{y}</b><br>%{customdata} listings<extra></extra>'},
+    {x: boros, y: priv, name: 'Private room',
+     type:'bar', marker:{color:PAL.gold},
+     text: priv.map(v=>'$'+v), textposition:'outside',
+     customdata: privCnt,
+     hovertemplate: '%{x}<br>Private room median: <b>$%{y}</b><br>%{customdata} listings<extra></extra>'}
+  ], {...layoutBase, barmode:'group', legend:{orientation:'h',y:-0.15,x:0.5,xanchor:'center'},
+    yaxis:{title:'Median nightly price (USD)',gridcolor:'#eee',zeroline:false}
+  }, config);
+})();
+
+// CHART 3: Mean vs Median
+(function(){
+  const boros = D.boroughs;
+  const meds = boros.map(b => D.chart3[b].median);
+  const means = boros.map(b => D.chart3[b].mean);
+  const counts = boros.map(b => D.chart3[b].count);
+  const ratios = boros.map((b,i) => (means[i]/meds[i]).toFixed(1));
+
+  Plotly.newPlot('chart3', [
+    {x: boros, y: meds, name: 'Median',
+     type:'bar', marker:{color:PAL.teal},
+     text: meds.map(v=>'$'+v), textposition:'outside',
+     customdata: counts,
+     hovertemplate: '%{x}<br>Median: <b>$%{y}</b><br>%{customdata} listings<extra></extra>'},
+    {x: boros, y: means, name: 'Mean',
+     type:'bar', marker:{color:PAL.coral, opacity:0.7},
+     text: means.map((v,i)=>'$'+v+' ('+ratios[i]+'×)'), textposition:'outside',
+     customdata: ratios,
+     hovertemplate: '%{x}<br>Mean: <b>$%{y}</b><br>%{customdata}× the median<extra></extra>'}
+  ], {...layoutBase, barmode:'group', legend:{orientation:'h',y:-0.15,x:0.5,xanchor:'center'},
+    yaxis:{title:'Nightly price (USD)',gridcolor:'#eee',zeroline:false}
+  }, config);
+})();
+
+// CHART 4: Neighborhood rankings
+function drawChart4(){
+  const boro = document.getElementById('boroPick').value;
+  const hoods = D.chart4[boro];
+  const names = hoods.map(h=>h.name).reverse();
+  const meds = hoods.map(h=>h.median).reverse();
+  const counts = hoods.map(h=>h.count).reverse();
+
+  Plotly.newPlot('chart4', [{
+    y: names, x: meds, type:'bar', orientation:'h',
+    marker:{color: meds.map(v => v > 200 ? PAL.coral : v > 100 ? PAL.light : PAL.teal)},
+    customdata: counts,
+    hovertemplate: '<b>%{y}</b><br>Median: $%{x}<br>%{customdata} listings<extra></extra>'
+  }], {
+    ...layoutBase,
+    margin:{l: Math.min(160, Math.max(...names.map(n=>n.length*7))), r:20, t:10, b:40},
+    height: Math.max(400, hoods.length * 26),
+    xaxis:{title:'Median nightly price (USD)',gridcolor:'#eee',zeroline:false},
+    yaxis:{tickfont:{size:11}}
+  }, config);
+}
+drawChart4();
+
+// COMPARISON TOOL
+const allHoods = [];
+D.boroughs.forEach(b => {
+  D.chart4[b].forEach(h => {
+    allHoods.push({name: h.name, borough: b, median: h.median, count: h.count});
+  });
+});
+allHoods.sort((a,b) => a.name.localeCompare(b.name));
+
+function populateSelects(){
+  const selA = document.getElementById('hoodA');
+  const selB = document.getElementById('hoodB');
+  allHoods.forEach((h,i) => {
+    const optA = document.createElement('option');
+    optA.value = i; optA.textContent = h.name + ' (' + h.borough + ')';
+    selA.appendChild(optA);
+    const optB = document.createElement('option');
+    optB.value = i; optB.textContent = h.name + ' (' + h.borough + ')';
+    selB.appendChild(optB);
+  });
+  selA.value = 0;
+  selB.value = Math.min(1, allHoods.length-1);
+}
+populateSelects();
+
+function updateCompare(){
+  const a = allHoods[document.getElementById('hoodA').value];
+  const b = allHoods[document.getElementById('hoodB').value];
+  document.getElementById('compareResult').innerHTML =
+    '<div class="compare-side"><div class="hood-name">'+a.name+' ('+a.borough+')</div>'+
+    '<div class="hood-price" style="color:'+PAL.steel+'">$'+a.median+'</div>'+
+    '<div class="hood-count">'+a.count+' listings</div></div>'+
+    '<div class="compare-side"><div class="hood-name">'+b.name+' ('+b.borough+')</div>'+
+    '<div class="hood-price" style="color:'+PAL.coral+'">$'+b.median+'</div>'+
+    '<div class="hood-count">'+b.count+' listings</div></div>';
+  const diff = a.median - b.median;
+  const pct = b.median > 0 ? Math.abs(((a.median - b.median)/b.median)*100).toFixed(1) : 0;
+  const who = diff > 0 ? a.name : b.name;
+  const dir = diff > 0 ? 'more' : 'less';
+  document.getElementById('compareDiff').textContent = diff === 0 ?
+    'Same median price.' :
+    a.name + ' is $' + Math.abs(diff) + ' (' + pct + '%) ' + (diff>0?'more':'less') + ' than ' + b.name + '.';
+}
+updateCompare();
+</script>
+</body>
+</html>
